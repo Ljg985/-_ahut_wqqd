@@ -9,6 +9,11 @@ on:
     - cron: '5 14 * * *'    # 22:05 北京时间
     - cron: '35 14 * * *'   # 22:35 北京时间
   workflow_dispatch:        # 支持手动点一下立即执行
+    inputs:
+      force:
+        description: '忽略时间窗口（仅用于手动测试）'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -45,10 +50,14 @@ jobs:
 
       # 兜底：万一触发延迟到窗口外，直接跳过，避免刷出一堆无意义的失败
       - name: 检查是否在签到窗口内
+        env:
+          FORCE: ${{ inputs.force }}
         run: |
           BJ=$(TZ=Asia/Shanghai date +%H%M)
           echo "当前北京时间：$BJ"
-          if [ "$BJ" -lt 2125 ] || [ "$BJ" -gt 2320 ]; then
+          if [ "$FORCE" = "true" ]; then
+            echo "手动强制运行，跳过窗口检查"
+          elif [ "$BJ" -lt 2125 ] || [ "$BJ" -gt 2320 ]; then
             echo "不在 21:25-23:20 窗口内，本次跳过"
             echo "SKIP=1" >> "$GITHUB_ENV"
           fi
